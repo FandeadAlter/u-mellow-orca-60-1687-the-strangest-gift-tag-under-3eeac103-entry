@@ -44,11 +44,22 @@ class Gift:
 
 
 def join_clauses(*clauses: str) -> str:
-    """Join trimmed clauses with single spaces, rejecting empties."""
-    cleaned = [clause.strip() for clause in clauses]
-    if any(not clause for clause in cleaned):
-        raise ValueError("tag clauses must not be empty")
-    return " ".join(cleaned)
+    """Join clauses with single spaces, rejecting malformed clauses.
+
+    Each clause must already be clean, single-line text ending in a
+    full stop; silently trimming here would hide defects in the
+    fields the clauses were rendered from.
+    """
+    if len(clauses) < 2:
+        raise ValueError("a gift tag needs at least two clauses")
+    for clause in clauses:
+        if not clause or clause != clause.strip():
+            raise ValueError("tag clauses must not be empty or padded")
+        if "\n" in clause or "\t" in clause or "  " in clause:
+            raise ValueError("tag clauses must be single-line clean text")
+        if not clause.endswith(".") or clause.endswith(".."):
+            raise ValueError("each tag clause must end with one full stop")
+    return " ".join(clauses)
 
 
 def make_gift() -> Gift:
@@ -64,11 +75,27 @@ def make_gift() -> Gift:
     )
 
 
+def require_clean_text(value: str, label: str) -> str:
+    """Return value unchanged, rejecting whitespace that would break layout.
+
+    A gift tag is printed on one line, so tabs, newlines, leading or
+    trailing padding, and runs of multiple spaces are all defects even
+    when the visible words are correct.
+    """
+    assert isinstance(value, str), f"{label} must be text"
+    assert value == value.strip(), f"{label} has surrounding whitespace"
+    assert value, f"{label} is empty"
+    assert "\t" not in value and "\n" not in value, f"{label} spans lines"
+    assert "  " not in value, f"{label} contains a double space"
+    return value
+
+
 def validate_clause(clause: str, label: str) -> None:
     """Check one clause is a single, properly terminated sentence."""
-    assert clause, f"{label} clause is empty"
-    assert "\n" not in clause, f"{label} clause spans lines"
+    require_clean_text(clause, f"{label} clause")
     assert clause.endswith("."), f"{label} clause lacks a full stop"
+    assert not clause.endswith(".."), f"{label} clause has double punctuation"
+    assert clause.count(".") >= 1, f"{label} clause has no sentence end"
 
 
 def validate_tag(gift: Gift, line: str) -> None:
