@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Turkey Witness Protection — a one-line gift tag.
+"""Turkey Timer Escape — a one-line gift tag.
 
 The joke is built from structured parts: a recipient, the replacement
-gift, and the year of the incident that made the replacement necessary.
+gift, and the fate of the predecessor that heard the turkey timer.
 Assembling the tag from those parts keeps the wording exact and makes
 the self-checks below meaningful.
 """
@@ -17,16 +17,15 @@ class GiftTag:
 
     recipient: str
     gift: str
-    incident_year: int
-    predecessor_fate: str
-    incident: str
+    predecessor: str
+    trigger: str
+    fate: str
 
     def assemble(self) -> str:
         """Join the parts into the single finished tag line."""
         return (
-            f"To {self.recipient}: A new {self.gift}. "
-            f"The old one {self.predecessor_fate} "
-            f"after your {self.incident_year} {self.incident}."
+            f"To {self.recipient}: {self.gift}. "
+            f"{self.predecessor} {self.trigger} and {self.fate}."
         )
 
 
@@ -34,10 +33,10 @@ def build_tag() -> str:
     """Create the tag for Dad, whose cooking retired the last alarm."""
     tag = GiftTag(
         recipient="Dad",
-        gift="smoke alarm",
-        incident_year=2019,
-        predecessor_fate="filed for witness protection",
-        incident="turkey",
+        gift="Replacement smoke alarm",
+        predecessor="The last one",
+        trigger="heard the turkey timer",
+        fate="fled",
     )
     return tag.assemble()
 
@@ -47,8 +46,8 @@ def self_check(line: str) -> None:
     assert "\n" not in line, "tag must be a single line"
     assert 1 <= len(line) <= 160, f"tag length {len(line)} out of range"
     assert "Dad" in line, "recipient missing"
-    assert "smoke alarm" in line, "gift missing"
-    assert "2019" in line, "incident year missing"
+    assert "Replacement smoke alarm" in line, "gift missing"
+    assert "turkey timer" in line, "incident missing"
 
 
 def write_entry(line: str) -> Path:
