@@ -1,53 +1,84 @@
 #!/usr/bin/env python3
 """Turkey Timer Escape — a one-line gift tag.
 
-The joke is built from structured parts: a recipient, the replacement
-gift, and the fate of the predecessor that heard the turkey timer.
-Assembling the tag from those parts keeps the wording exact and makes
-the self-checks below meaningful.
+The tag is rendered from two independent clauses: the gift itself, and
+the short incident report explaining why a replacement was needed.
+Keeping the clauses separate lets each half be validated on its own
+before they are joined into the finished one-liner.
 """
 
 from dataclasses import dataclass
 from pathlib import Path
 
+MAX_LENGTH = 160
+
 
 @dataclass(frozen=True)
-class GiftTag:
-    """The pieces of a gift tag that carries a family history."""
+class Incident:
+    """Why the previous smoke alarm is no longer available."""
+
+    subject: str
+    heard: str
+    outcome: str
+
+    def render(self) -> str:
+        """Render the incident as one plain sentence."""
+        return f"{self.subject} {self.heard} and {self.outcome}."
+
+
+@dataclass(frozen=True)
+class Gift:
+    """Who receives what, and the incident that made it necessary."""
 
     recipient: str
-    gift: str
-    predecessor: str
-    trigger: str
-    fate: str
+    item: str
+    incident: Incident
 
-    def assemble(self) -> str:
-        """Join the parts into the single finished tag line."""
-        return (
-            f"To {self.recipient}: {self.gift}. "
-            f"{self.predecessor} {self.trigger} and {self.fate}."
-        )
+    def headline(self) -> str:
+        """Render the addressing half of the tag."""
+        return f"To {self.recipient}: {self.item}."
+
+    def render(self) -> str:
+        """Join headline and incident into the single tag line."""
+        return join_clauses(self.headline(), self.incident.render())
 
 
-def build_tag() -> str:
-    """Create the tag for Dad, whose cooking retired the last alarm."""
-    tag = GiftTag(
+def join_clauses(*clauses: str) -> str:
+    """Join trimmed clauses with single spaces, rejecting empties."""
+    cleaned = [clause.strip() for clause in clauses]
+    if any(not clause for clause in cleaned):
+        raise ValueError("tag clauses must not be empty")
+    return " ".join(cleaned)
+
+
+def make_gift() -> Gift:
+    """Build the replacement-alarm tag for Dad."""
+    return Gift(
         recipient="Dad",
-        gift="Replacement smoke alarm",
-        predecessor="The last one",
-        trigger="heard the turkey timer",
-        fate="fled",
+        item="Replacement smoke alarm",
+        incident=Incident(
+            subject="The last one",
+            heard="heard the turkey timer",
+            outcome="fled",
+        ),
     )
-    return tag.assemble()
 
 
-def self_check(line: str) -> None:
-    """Verify the tag fits the one-line, short-text format."""
+def validate_clause(clause: str, label: str) -> None:
+    """Check one clause is a single, properly terminated sentence."""
+    assert clause, f"{label} clause is empty"
+    assert "\n" not in clause, f"{label} clause spans lines"
+    assert clause.endswith("."), f"{label} clause lacks a full stop"
+
+
+def validate_tag(gift: Gift, line: str) -> None:
+    """Verify both clauses and the assembled line before output."""
+    validate_clause(gift.headline(), "headline")
+    validate_clause(gift.incident.render(), "incident")
     assert "\n" not in line, "tag must be a single line"
-    assert 1 <= len(line) <= 160, f"tag length {len(line)} out of range"
-    assert "Dad" in line, "recipient missing"
-    assert "Replacement smoke alarm" in line, "gift missing"
-    assert "turkey timer" in line, "incident missing"
+    assert 1 <= len(line) <= MAX_LENGTH, f"tag length {len(line)} out of range"
+    for required in (gift.recipient, gift.item, gift.incident.heard):
+        assert required in line, f"missing from tag: {required}"
 
 
 def write_entry(line: str) -> Path:
@@ -64,8 +95,9 @@ def write_entry(line: str) -> Path:
 
 
 def main() -> None:
-    line = build_tag()
-    self_check(line)
+    gift = make_gift()
+    line = gift.render()
+    validate_tag(gift, line)
     write_entry(line)
     print(line)
 
